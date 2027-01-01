@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Album &amp; catatan saya</title>
+<style>
+  :root { --kertas:#f3eee3; --tinta:#25221d; --redup:#6f685c; --garis:#cfc6b4; --merah:#a8432a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--kertas); color:var(--tinta); font:17px/1.65 Georgia,"Times New Roman",serif; }
+  a { color:inherit; text-underline-offset:4px; }
+  .tangan { font-family:"Segoe Print","Bradley Hand",cursive; }
+  nav { position:fixed; inset:0 0 auto; z-index:50; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 22px; padding:14px 5vw; background:var(--kertas); border-bottom:1px solid var(--garis); font-size:.95rem; }
+  nav a { text-decoration:none; }
+  nav a:hover, nav a.aktif { text-decoration:underline; text-decoration-color:var(--merah); text-decoration-thickness:2px; }
+
+  .hero { min-height:100vh; max-width:940px; margin:auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:56px; padding:100px 24px 48px; }
+  .hero > div:first-child { flex:1 1 300px; }
+  h1 { font-size:clamp(2.4rem,6vw,3.8rem); line-height:1.1; font-weight:400; }
+  .hero p { margin-top:20px; max-width:26em; }
+  .panggung { perspective:900px; margin-inline:auto; }
+  .foto3d { width:min(300px,74vw); aspect-ratio:4/5; position:relative; transform-style:preserve-3d; transform:rotate(2deg); transition:transform .3s ease-out; }
+  .lapis { position:absolute; inset:0; }
+  .belakang { background:#d9cfba; transform:translateZ(-40px) rotate(-6deg); }
+  .bingkai { background:#fffdf8; padding:14px 14px 62px; box-shadow:0 18px 35px #3a2e1c40; }
+  .foto { width:100%; height:100%; display:grid; place-items:center; text-align:center; padding:12px; font-size:.9rem; color:var(--redup); background:url("foto.jpg") center/cover,#e4ddcd; }
+  .label { position:absolute; left:0; right:0; bottom:14px; text-align:center; transform:translateZ(30px); }
+  .selotip { position:absolute; top:-13px; left:35%; width:30%; height:28px; background:#d8c48fb0; transform:translateZ(45px) rotate(-4deg); }
+
+  .blok { max-width:680px; margin:auto; padding:96px 24px 24px; }
+  h2 { font-size:2rem; font-weight:400; padding-bottom:10px; margin-bottom:28px; border-bottom:1px solid var(--tinta); }
+
+  .kartu { position:sticky; top:calc(76px + var(--i) * 16px); margin:0 auto 14vh; max-width:480px; background:#fffdf8; padding:16px 16px 20px; border:1px solid var(--garis); box-shadow:0 -4px 22px #3a2e1c26; transform-origin:center top; rotate:var(--miring); }
+  .kartu .gambar { height:min(340px,48vh); background:var(--warna); }
+  .kartu h3 { font-weight:400; font-size:1.25rem; margin-top:12px; }
+  .kartu small { color:var(--merah); font-size:.9rem; }
+
+  .daftar { list-style:none; }
+  .daftar li { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:16px 0; border-bottom:1px solid var(--garis); }
+  .daftar span { color:var(--redup); font-style:italic; text-align:right; }
+
+  form { display:grid; gap:10px; }
+  label { font-size:.95rem; }
+  input, textarea, select { font:inherit; color:inherit; background:#fffdf8; border:1px solid var(--garis); border-radius:3px; padding:10px 12px; }
+  button { justify-self:start; font:inherit; background:var(--tinta); color:var(--kertas); border:0; border-radius:3px; padding:10px 26px; cursor:pointer; }
+  button:hover { background:var(--merah); }
+  :focus-visible { outline:2px solid var(--merah); outline-offset:2px; }
+  .komen { padding:14px 0; border-bottom:1px solid var(--garis); overflow-wrap:anywhere; }
+  .catatan { color:var(--redup); font-size:.9rem; margin:12px 0; }
+  footer { height:80px; }
+
+  .muncul { opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s ease; }
+  .muncul.tampak { opacity:1; transform:none; }
+  @media (max-width:600px) { nav { justify-content:space-between; gap:4px 10px; padding-inline:16px; font-size:.85rem; } }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .muncul { opacity:1; transform:none; transition:none; } }
+
+  /* --- Detail scrapbook --- */
+  body { background-image:linear-gradient(#25221d0a 1px,transparent 1px),linear-gradient(90deg,#25221d0a 1px,transparent 1px); background-size:28px 28px; }
+  .kartu .gambar { position:relative; overflow:hidden; }
+  .kartu .gambar svg { position:absolute; inset:0; width:100%; height:100%; }
+  .kartu::before { content:""; position:absolute; top:-12px; left:38%; width:24%; height:26px; background:#d8c48fb0; rotate:-3deg; z-index:1; }
+  .coret { background:linear-gradient(transparent 62%,#e9c46a99 62% 90%,transparent 90%); }
+  .pesan-kecil { color:var(--merah); rotate:-3deg; display:inline-block; margin-top:28px; font-size:1.1rem; }
+  .cap { position:absolute; right:-26px; top:-34px; width:96px; height:96px; border:2px solid var(--merah); outline:1px solid var(--merah); outline-offset:-8px; border-radius:50%; display:grid; place-items:center; text-align:center; color:var(--merah); font-size:.75rem; line-height:1.3; rotate:14deg; opacity:.8; transform:translateZ(55px); }
+  .kaset { width:min(260px,100%); margin:0 auto 24px; background:#33302a; border-radius:10px; padding:16px; rotate:-2deg; box-shadow:0 10px 20px #3a2e1c33; }
+  .kaset .stiker { background:#fffdf8; border-top:10px solid var(--merah); padding:6px; text-align:center; }
+  .kaset .rol { display:flex; justify-content:center; gap:60px; padding-top:14px; }
+  .kaset i { width:34px; height:34px; border-radius:50%; border:6px dashed var(--kertas); transition:rotate 3s linear; }
+  .kaset:hover i { rotate:360deg; }
+  #karya li::before { content:"\2192"; color:var(--merah); }
+  #karya li span { margin-left:auto; }
+  footer { height:auto; text-align:center; padding:72px 24px 40px; color:var(--redup); }
+  @media (max-width:600px) { .cap { right:-12px; width:80px; height:80px; font-size:.65rem; } }
+
+  /* --- Mengisi ruang --- */
+  .hero { min-height:0; max-width:1040px; padding-top:130px; padding-bottom:24px; }
+  .blok { max-width:1040px; padding-top:72px; }
+  .pita { background:var(--tinta); color:var(--kertas); margin-top:40px; padding:14px; rotate:-1deg; overflow:hidden; white-space:nowrap; text-align:center; font-size:1.05rem; }
+  .dua { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; }
+  .kertas { background:#fffdf8; border:1px solid var(--garis); padding:24px; box-shadow:0 8px 20px #3a2e1c1a; }
+  .kertas dt { color:var(--merah); font-size:.9rem; margin-top:10px; }
+  .kartu { max-width:920px; display:grid; grid-template-columns:1.25fr 1fr; gap:28px; padding:18px; margin-bottom:6vh; }
+  .kartu .gambar { height:min(360px,52vh); }
+  .kartu .cerita { display:flex; flex-direction:column; justify-content:center; }
+  .kartu h3 { margin:6px 0 12px; font-size:1.6rem; }
+  .karya-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .karya-grid article { padding:12px 12px 18px; }
+  .karya-grid svg { display:block; width:100%; height:auto; margin-bottom:12px; background:#e4ddcd; }
+  .karya-grid h3 { font-weight:400; }
+  .karya-grid p { color:var(--redup); font-size:.95rem; }
+  .kaset { margin-bottom:0; width:100%; max-width:360px; }
+  footer { border-top:1px solid var(--garis); margin-top:72px; padding-top:40px; }
+  @media (max-width:760px) {
+    .dua, .karya-grid { grid-template-columns:1fr; gap:24px; }
+    .kartu { grid-template-columns:1fr; gap:8px; }
+    .kartu .gambar { height:30vh; }
+    .kartu h3 { font-size:1.25rem; margin:2px 0 4px; }
+    .kartu p { font-size:.92rem; }
+  }
+
+  /* --- Perbesar foto & pemutar lagu --- */
+  .kartu .gambar { cursor:zoom-in; }
+  dialog { margin:auto; width:min(860px,94vw); max-height:92vh; padding:14px; border:0; background:#fffdf8; color:var(--tinta); }
+  dialog::backdrop { background:#1b1813e0; }
+  #besar { position:relative; aspect-ratio:4/3; max-height:62vh; width:100%; overflow:hidden; background:#25221d; }
+  #besar svg, #besar img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #teksBesar { padding:12px 4px; }
+  .kendali { display:flex; gap:8px; }
+  .kendali button:last-child { margin-left:auto; }
+  .daftar button.putar { width:100%; display:flex; justify-content:space-between; gap:16px; background:none; color:inherit; padding:0; text-align:left; }
+  .daftar button.putar:hover, .daftar button.putar[aria-pressed="true"] { background:none; color:var(--merah); }
+  .daftar button.putar::before { content:"\25B6"; font-size:.7rem; align-self:center; }
+  .daftar button.putar span { margin-left:auto; }
+  #pemutar { margin-top:16px; }
+  #pemutar iframe { width:100%; border:0; }
+</style>
+</head>
+<body>
+<nav><a href="#beranda">Beranda</a><a href="#tentang">Tentang</a><a href="#kenangan">Kenangan</a><a href="#karya">Karya</a><a href="#lagu">Lagu</a><a href="#komentar">Buku tamu</a></nav>
+
+<header class="hero" id="beranda">
+  <div>
+    <h1>Album &amp; <span class="coret">catatan</span> saya</h1>
+    <p>Foto yang tidak mau saya lupakan, lagu yang sering diputar, dan beberapa hal yang pernah saya buat.</p>
+    <a class="pesan-kecil tangan" href="#kenangan">buka halamannya pelan-pelan &#8595;</a>
+  </div>
+  <div class="panggung">
+    <div class="foto3d" id="foto3d">
+      <div class="lapis belakang"></div>
+      <div class="lapis bingkai"><div class="foto" id="foto">Taruh foto.jpg di folder ini</div></div>
+      <div class="selotip"></div>
+      <div class="cap">SIMPAN<br>BAIK-BAIK</div>
+      <div class="label tangan">ini saya</div>
+    </div>
+  </div>
+</header>
+
+<div class="pita tangan" aria-hidden="true">kenangan &#10022; lagu &#10022; karya &#10022; cerita kecil &#10022; kenangan &#10022; lagu</div>
+
+<section class="blok muncul" id="tentang">
+  <div class="dua">
+    <div>
+      <h2>Tentang saya</h2>
+      <p>Tulis di sini siapa kamu, apa yang sedang kamu kerjakan, dan hal kecil yang membuatmu senang. Dua atau tiga kalimat dengan gaya bicaramu sendiri sudah cukup.</p>
+    </div>
+    <dl class="kertas">
+      <dt>Sedang suka</dt><dd>isi kesukaanmu</dd>
+      <dt>Sedang belajar</dt><dd>isi yang sedang dipelajari</dd>
+      <dt>Tempat favorit</dt><dd>isi tempat favorit</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="blok" id="kenangan">
+  <h2 class="muncul">Kenangan</h2>
+  <article class="kartu" style="--i:0;--warna:#b98a6a;--miring:-1.2deg"><div class="gambar"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#e8b48a"/><circle cx="270" cy="130" r="45" fill="#fbe3b0"/><path d="M0 170h400v130H0z" fill="#5d7f8c"/><path d="M0 235q100-30 200 0t200-5v70H0z" fill="#d9b98c"/></svg></div><div class="cerita"><small>12 Juni</small><h3 class="tangan">Sore di pantai</h3><p>Pasir masih hangat waktu matahari mulai turun. Tidak ada yang buru-buru pulang.</p></div></article>
+  <article class="kartu" style="--i:1;--warna:#7e9180;--miring:1deg"><div class="gambar"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#c9d6cf"/><path d="M-20 300 130 90l90 120 60-75 160 165z" fill="#56705f"/><path d="M102 129l28-39 30 40-18-6-12 12-12-12z" fill="#fffdf8"/><circle cx="320" cy="60" r="24" fill="#fffdf8"/></svg></div><div class="cerita"><small>3 Agustus</small><h3 class="tangan">Naik gunung pertama</h3><p>Berangkat gelap, sampai atas kedinginan. Kopi sachet rasanya jadi paling enak.</p></div></article>
+  <article class="kartu" style="--i:2;--warna:#6d7f92;--miring:-.6deg"><div class="gambar"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#b9c4d2"/><g fill="#4a566b"><circle cx="110" cy="160" r="34"/><path d="M55 300q0-105 55-105t55 105z"/><circle cx="210" cy="135" r="38"/><path d="M148 300q0-125 62-125t62 125z"/><circle cx="305" cy="170" r="32"/><path d="M254 300q0-95 51-95t51 95z"/></g></svg></div><div class="cerita"><small>20 Oktober</small><h3 class="tangan">Kumpul sama teman</h3><p>Niatnya cuma sebentar. Tahu-tahu warungnya sudah mau tutup.</p></div></article>
+  <article class="kartu" style="--i:3;--warna:#a7925f;--miring:1.3deg"><div class="gambar"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#2f3550"/><g stroke="#f0d58c" stroke-width="4" stroke-linecap="round"><path d="M130 55v30M130 125v30M80 105h30M150 105h30M95 70l20 20M145 120l20 20M165 70l-20 20M115 120l-20 20"/><path d="M285 90v18M285 132v18M255 120h18M297 120h18"/></g><path d="M0 300v-70h60v-30h50v50h70v-65h55v45h60v-25h50v40h55v55z" fill="#161a2a"/></svg></div><div class="cerita"><small>31 Desember</small><h3 class="tangan">Malam tahun baru</h3><p>Kembang api dari atap rumah, sambil menyebut harapan satu-satu.</p></div></article>
+</section>
+
+<section class="blok muncul" id="karya">
+  <h2>Karya</h2>
+  <div class="karya-grid">
+    <article class="kertas"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="22" fill="#a8432a"/><g fill="#fffdf8"><circle cx="12" cy="11" r="4"/><circle cx="26" cy="11" r="4"/></g><g fill="#fffdf8"><rect x="16" y="40" width="88" height="90"/><rect x="116" y="40" width="88" height="90"/><rect x="216" y="40" width="88" height="90"/></g><g fill="#25221d"><rect x="16" y="142" width="70" height="8"/><rect x="116" y="142" width="60" height="8"/><rect x="216" y="142" width="76" height="8"/></g></svg><h3>Website toko</h3><p>Contoh web. Ceritakan untuk siapa dibuat.</p></article>
+    <article class="kertas"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="22" fill="#56705f"/><g fill="#fffdf8"><circle cx="12" cy="11" r="4"/><circle cx="26" cy="11" r="4"/></g><rect x="60" y="38" width="200" height="146" fill="#fffdf8"/><g stroke="#6f685c" stroke-width="6"><path d="M80 66h130M80 94h160M80 122h145M80 150h90"/></g></svg><h3>Aplikasi catatan</h3><p>Contoh aplikasi. Apa yang bisa dilakukan?</p></article>
+    <article class="kertas"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="22" fill="#3b5a80"/><g fill="#fffdf8"><circle cx="12" cy="11" r="4"/><circle cx="26" cy="11" r="4"/></g><g fill="#b9c4d2"><rect x="16" y="38" width="140" height="70"/><rect x="164" y="38" width="140" height="100"/><rect x="16" y="116" width="140" height="68"/><rect x="164" y="146" width="140" height="38"/></g></svg><h3>Galeri foto</h3><p>Contoh proyek. Tambahkan tautannya.</p></article>
+  </div>
+</section>
+
+<section class="blok muncul" id="lagu">
+  <h2>Lagu</h2>
+  <div class="dua">
+    <div class="kaset" aria-hidden="true"><div class="stiker tangan">diputar terus</div><div class="rol"><i></i><i></i></div></div>
+    <ul class="daftar">
+      <li><button type="button" class="putar" data-link="" aria-pressed="false">Judul lagu satu <span>Penyanyi</span></button></li>
+      <li><button type="button" class="putar" data-link="" aria-pressed="false">Judul lagu dua <span>Penyanyi</span></button></li>
+      <li><button type="button" class="putar" data-link="" aria-pressed="false">Judul lagu tiga <span>Penyanyi</span></button></li>
+      <li><button type="button" class="putar" data-link="" aria-pressed="false">Judul lagu empat <span>Penyanyi</span></button></li>
+      <li><button type="button" class="putar" data-link="" aria-pressed="false">Judul lagu lima <span>Penyanyi</span></button></li>
+    </ul>
+  </div>
+  <!-- Isi data-link pada tiap lagu dengan tautan Spotify atau YouTube -->
+  <div id="pemutar" aria-live="polite"></div>
+</section>
+
+<section class="blok muncul" id="komentar">
+  <h2>Buku tamu</h2>
+  <div class="dua">
+  <div><form id="form">
+    <input id="nama" placeholder="Nama (boleh kosong)" aria-label="Nama" maxlength="40">
+    <textarea id="pesan" placeholder="Tulis pesan" aria-label="Pesan" rows="3" maxlength="500" required></textarea>
+    <button>Kirim</button>
+  </form>
+  <p class="catatan">Versi contoh: pesan belum disimpan.</p>
+  </div>
+  <div><div id="daftarKomen"></div><div class="komen"><strong>Contoh teman</strong><br>Fotonya bikin kangen!</div><div class="komen"><strong>Anonim</strong><br>Lagunya enak semua. (contoh)</div></div>
+  </div>
+</section>
+<footer class="tangan">sampai ketemu di halaman berikutnya</footer>
+
+<dialog id="lihat" aria-label="Foto diperbesar">
+  <div id="besar"></div>
+  <div id="teksBesar"></div>
+  <div class="kendali"><button type="button" id="mundur">&#8592; Sebelumnya</button><button type="button" id="maju">Berikutnya &#8594;</button><button type="button" id="tutup">Tutup</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="muat.js"></script>
+</body>
+</html>

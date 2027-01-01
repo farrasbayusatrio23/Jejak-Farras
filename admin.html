@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Admin</title>
+<style>
+  :root { --kertas:#f3eee3; --kartu:#fffdf8; --tinta:#25221d; --redup:#6f685c; --garis:#cfc6b4; --merah:#a8432a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--kertas); color:var(--tinta); font:16px/1.6 Georgia,"Times New Roman",serif; display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+  aside { background:var(--tinta); color:var(--kertas); padding:28px 16px; display:flex; flex-direction:column; gap:6px; }
+  aside h1 { font-size:1.2rem; font-weight:400; margin:0 10px 18px; }
+  aside a, aside button { color:inherit; background:none; border:0; text-align:left; font:inherit; padding:8px 10px; border-radius:4px; cursor:pointer; text-decoration:none; }
+  aside a:hover, aside button:hover, aside .aktif { background:#ffffff1f; }
+  aside a { margin-top:auto; }
+  main { padding:28px clamp(16px,4vw,40px); min-width:0; }
+  h2 { font-weight:400; font-size:1.7rem; }
+  h3 { font-weight:400; margin-bottom:14px; }
+  .catatan { color:var(--redup); font-size:.9rem; }
+  .angka { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:14px; margin:22px 0; }
+  .panel { background:var(--kartu); border:1px solid var(--garis); border-radius:4px; padding:18px; min-width:0; }
+  .angka b { display:block; font-size:2rem; font-weight:400; color:var(--merah); }
+  .kolom { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:18px; align-items:start; }
+  form { display:grid; gap:8px; }
+  input, textarea, select { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid var(--garis); border-radius:3px; padding:8px 10px; }
+  .utama { font:inherit; background:var(--tinta); color:var(--kertas); border:0; border-radius:3px; padding:10px; cursor:pointer; }
+  .utama:hover { background:var(--merah); }
+  #bingkai { position:relative; width:100%; aspect-ratio:4/3; overflow:hidden; background:#e4ddcd; cursor:grab; touch-action:none; display:grid; place-items:center; }
+  #bingkai:active { cursor:grabbing; }
+  #bingkai img { position:absolute; left:0; top:0; max-width:none; pointer-events:none; user-select:none; }
+  .alat { display:flex; gap:10px; align-items:center; }
+  .alat button, .baris button { font:inherit; background:none; border:1px solid var(--garis); border-radius:3px; padding:4px 12px; cursor:pointer; }
+  .baris { display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--garis); }
+  .baris img, .baris .kosong { width:72px; height:54px; flex:none; background:#e4ddcd; }
+  .baris div:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
+  [hidden] { display:none !important; }
+  :focus-visible { outline:2px solid var(--merah); outline-offset:2px; }
+  @media (max-width:700px) { body { grid-template-columns:1fr; align-content:start; } aside { flex-direction:row; flex-wrap:wrap; padding:12px; } aside h1 { width:100%; margin-bottom:4px; } aside a { margin:0 0 0 auto; } }
+  #masuk { grid-column:1/-1; place-self:center; width:min(360px,92vw); }
+  body.terkunci aside, body.terkunci main { display:none; }
+</style>
+</head>
+<body>
+<form id="masuk" class="panel" hidden>
+  <h2>Masuk admin</h2>
+  <label for="email">Email</label><input id="email" type="email" required autocomplete="username">
+  <label for="sandi">Kata sandi</label><input id="sandi" type="password" required autocomplete="current-password">
+  <button class="utama">Masuk</button>
+  <p id="pesanMasuk" class="catatan" role="alert"></p>
+</form>
+<aside>
+  <h1>Ruang admin</h1>
+  <button class="aktif" data-saring="Semua">Semua</button>
+  <button data-saring="Kenangan">Kenangan</button>
+  <button data-saring="Karya">Karya</button>
+  <button data-saring="Lagu">Lagu</button>
+  <button id="keluar" hidden>Keluar</button>
+  <a href="index.html">Lihat website</a>
+</aside>
+
+<main>
+  <h2>Dashboard</h2>
+  <p class="catatan" id="status">Versi contoh: config.js belum diisi, data hilang kalau halaman dimuat ulang.</p>
+
+  <div class="angka">
+    <div class="panel"><b id="nKenangan">0</b>Kenangan</div>
+    <div class="panel"><b id="nKarya">0</b>Karya</div>
+    <div class="panel"><b id="nLagu">0</b>Lagu</div>
+  </div>
+
+  <div class="kolom">
+    <section class="panel">
+      <h3>Tambah postingan</h3>
+      <form id="form">
+        <label for="jenis">Jenis</label>
+        <select id="jenis"><option>Kenangan</option><option>Karya</option><option>Lagu</option></select>
+        <label for="judul">Judul</label><input id="judul" required maxlength="80">
+        <label for="isi">Keterangan (untuk lagu: nama penyanyi)</label><textarea id="isi" rows="3"></textarea>
+        <label for="tautan">Tautan (untuk karya atau lagu)</label><input id="tautan" type="url">
+        <label for="tanggal">Tanggal</label><input id="tanggal" type="date">
+        <label for="berkas">Foto</label><input id="berkas" type="file" accept="image/*">
+        <div id="pengatur" hidden>
+          <div id="bingkai" tabindex="0" aria-label="Posisi foto, geser dengan mouse atau tombol panah"><img id="pratinjau" alt=""></div>
+          <div class="alat"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"><button type="button" id="tengah">Tengahkan</button></div>
+          <p class="catatan">Geser foto untuk mengatur posisinya. Yang terlihat di kotak itulah yang diterbitkan.</p>
+        </div>
+        <button class="utama">Terbitkan</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3>Postingan</h3>
+      <div id="daftar"></div>
+    </section>
+    <section class="panel">
+      <h3>Komentar</h3>
+      <div id="komentar"><p class="catatan">Tersedia setelah Supabase tersambung.</p></div>
+    </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const bingkai = $('bingkai'), img = $('pratinjau'), zoom = $('zoom');
+// x, y = titik tengah foto yang terlihat (0 sampai 1), agar tetap benar saat layar berubah ukuran
+let x = 0.5, y = 0.5, seret = null, posting = [], saring = 'Semua';
+
+function ukuran() {
+  const L = bingkai.clientWidth, T = bingkai.clientHeight;
+  const s = Math.max(L / img.naturalWidth, T / img.naturalHeight) * zoom.value;
+  return { L, T, w: img.naturalWidth * s, h: img.naturalHeight * s };
+}
+function gambar() {
+  if (!img.naturalWidth || !bingkai.clientWidth) return;
+  const { L, T, w, h } = ukuran();
+  const jepit = (v, setengah) => Math.max(setengah, Math.min(1 - setengah, v));
+  x = jepit(x, L / w / 2); y = jepit(y, T / h / 2);
+  Object.assign(img.style, { width: w + 'px', height: h + 'px', left: L / 2 - x * w + 'px', top: T / 2 - y * h + 'px' });
+}
+function geser(dx, dy) { const { w, h } = ukuran(); x -= dx / w; y -= dy / h; gambar(); }
+function tengahkan() { x = y = 0.5; zoom.value = 1; gambar(); }
+
+img.onload = () => { $('pengatur').hidden = false; tengahkan(); };
+img.onerror = () => { $('pengatur').hidden = true; $('berkas').value = ''; alert('File ini tidak bisa dibuka sebagai gambar.'); };
+$('berkas').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) { $('pengatur').hidden = true; img.removeAttribute('src'); return; }
+  const pembaca = new FileReader();
+  pembaca.onload = () => img.src = pembaca.result;
+  pembaca.readAsDataURL(f);
+};
+bingkai.onpointerdown = e => { seret = e; bingkai.setPointerCapture(e.pointerId); };
+bingkai.onpointermove = e => { if (seret) { geser(e.clientX - seret.clientX, e.clientY - seret.clientY); seret = e; } };
+bingkai.onpointerup = bingkai.onpointercancel = () => seret = null;
+bingkai.onkeydown = e => {
+  const arah = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+  if (arah) { e.preventDefault(); geser(...arah); }
+};
+zoom.oninput = gambar;
+$('tengah').onclick = tengahkan;
+addEventListener('resize', gambar);
+
+// Potong foto persis seperti yang terlihat di bingkai
+function potong() {
+  if ($('pengatur').hidden) return null;
+  const { L, T, w, h } = ukuran();
+  const c = document.createElement('canvas');
+  c.width = 1200; c.height = 900;
+  const lebar = L / w * img.naturalWidth, tinggi = T / h * img.naturalHeight;
+  c.getContext('2d').drawImage(img, x * img.naturalWidth - lebar / 2, y * img.naturalHeight - tinggi / 2, lebar, tinggi, 0, 0, 1200, 900);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+function tampilkan() {
+  ['Kenangan', 'Karya', 'Lagu'].forEach(j => $('n' + j).textContent = posting.filter(p => p.jenis === j).length);
+  const daftar = $('daftar');
+  const isi = posting.filter(p => saring === 'Semua' || p.jenis === saring);
+  daftar.replaceChildren(...isi.map(p => {
+    const baris = document.createElement('div'); baris.className = 'baris';
+    const foto = document.createElement(p.foto ? 'img' : 'span');
+    if (p.foto) { foto.src = p.foto; foto.alt = ''; } else foto.className = 'kosong';
+    const teks = document.createElement('div'), judul = document.createElement('strong'), ket = document.createElement('div');
+    judul.textContent = p.judul; ket.textContent = p.jenis; ket.className = 'catatan';
+    teks.append(judul, ket);
+    const hapus = document.createElement('button'); hapus.textContent = 'Hapus';
+    hapus.onclick = () => { if (confirm('Hapus "' + p.judul + '"?')) buang(p); };
+    baris.append(foto, teks, hapus);
+    return baris;
+  }));
+  if (!isi.length) daftar.textContent = 'Belum ada postingan.';
+}
+
+document.querySelectorAll('[data-saring]').forEach(b => b.onclick = () => {
+  saring = b.dataset.saring;
+  document.querySelectorAll('[data-saring]').forEach(t => t.classList.toggle('aktif', t === b));
+  tampilkan();
+});
+let db = null;
+const namaFile = url => url.split('/storage/v1/object/public/foto/')[1];
+const wajib = ({ data, error }) => { if (error) throw error; return data; };
+
+async function ambil() {
+  posting = wajib(await db.from('posting').select('*').order('dibuat', { ascending: false }));
+  tampilkan();
+  const komentar = wajib(await db.from('komentar').select('*').order('dibuat', { ascending: false }).limit(100));
+  $('komentar').replaceChildren(...komentar.map(k => {
+    const baris = document.createElement('div'); baris.className = 'baris';
+    const teks = document.createElement('span'); teks.style.flex = '1'; teks.style.overflowWrap = 'anywhere';
+    teks.textContent = k.nama + ': ' + k.pesan;
+    const hapus = document.createElement('button'); hapus.textContent = 'Hapus';
+    hapus.onclick = async () => {
+      if (!confirm('Hapus komentar ini?')) return;
+      try { wajib(await db.from('komentar').delete().eq('id', k.id)); await ambil(); } catch (e) { alert(e.message); }
+    };
+    baris.append(teks, hapus);
+    return baris;
+  }));
+  if (!komentar.length) $('komentar').textContent = 'Belum ada komentar.';
+}
+
+async function buang(p) {
+  if (!db) { posting = posting.filter(q => q !== p); tampilkan(); return; }
+  try {
+    wajib(await db.from('posting').delete().eq('id', p.id));
+    if (p.foto) await db.storage.from('foto').remove([namaFile(p.foto)]);
+    await ambil();
+  } catch (e) { alert('Gagal menghapus: ' + e.message); }
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const baru = { jenis: $('jenis').value, judul: $('judul').value.trim(), isi: $('isi').value.trim(), tautan: $('tautan').value.trim(), foto: potong() || '' };
+  if ($('tanggal').value) baru.tanggal = $('tanggal').value;
+  if (!baru.judul) return;
+  const tombol = e.target.querySelector('.utama'); tombol.disabled = true;
+  try {
+    if (db) {
+      if (baru.foto) {
+        const blob = await (await fetch(baru.foto)).blob();
+        const nama = crypto.randomUUID() + '.jpg';
+        wajib(await db.storage.from('foto').upload(nama, blob, { contentType: 'image/jpeg' }));
+        baru.foto = db.storage.from('foto').getPublicUrl(nama).data.publicUrl;
+      }
+      wajib(await db.from('posting').insert(baru));
+      await ambil();
+    } else { posting.unshift(baru); tampilkan(); }
+    e.target.reset(); $('pengatur').hidden = true; img.removeAttribute('src');
+  } catch (err) { alert('Gagal menerbitkan: ' + err.message); }
+  tombol.disabled = false;
+};
+tampilkan();
+
+function kunci(ya) { document.body.classList.toggle('terkunci', ya); $('masuk').hidden = !ya; }
+async function periksa() {
+  const { data } = await db.auth.getSession();
+  if (!data.session) return kunci(true);
+  if (!wajib(await db.rpc('is_admin'))) { await db.auth.signOut(); $('pesanMasuk').textContent = 'Akun ini bukan admin.'; return kunci(true); }
+  kunci(false); $('keluar').hidden = false; $('status').textContent = 'Tersambung ke Supabase.';
+  await ambil();
+}
+$('masuk').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('sandi').value });
+  if (error) { $('pesanMasuk').textContent = 'Gagal masuk: ' + error.message; return; }
+  $('sandi').value = '';
+  periksa().catch(err => $('pesanMasuk').textContent = err.message);
+};
+$('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
+if (window.SUPABASE_URL) kunci(true);
+window.siap.then(c => { db = c; if (db) return periksa(); }).catch(e => { kunci(true); $('pesanMasuk').textContent = 'Tidak bisa tersambung: ' + e.message; });
+</script>
+</body>
+</html>
