@@ -15,6 +15,20 @@
         db.from('komentar').select('*').order('dibuat', { ascending: false }).limit(50)
       ]);
       if (p.error || k.error) throw p.error || k.error;
+      // Teks dan foto beranda dari dashboard. Kalau belum ada, teks bawaan dipakai.
+      const atur = await db.from('pengaturan').select('*');
+      const nilai = Object.fromEntries((atur.data || []).map(x => [x.kunci, x.nilai]));
+      window.TEKS.forEach(([kunci, , pilih]) => {
+        const target = document.querySelector(pilih);
+        if (target && nilai[kunci] !== undefined) target.textContent = nilai[kunci];
+      });
+      if (nilai.foto) {
+        const foto = document.getElementById('foto');
+        foto.style.backgroundImage = `url(${JSON.stringify(nilai.foto)})`;
+        foto.textContent = '';
+        foto.dataset.terisi = '1';
+      }
+
       const milik = j => p.data.filter(x => x.jenis === j);
 
       milik('Kenangan').forEach((x, i) => {

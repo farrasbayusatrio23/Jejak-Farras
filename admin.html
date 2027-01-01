@@ -38,6 +38,9 @@
   @media (max-width:700px) { body { grid-template-columns:1fr; align-content:start; } aside { flex-direction:row; flex-wrap:wrap; padding:12px; } aside h1 { width:100%; margin-bottom:4px; } aside a { margin:0 0 0 auto; } }
   #masuk { grid-column:1/-1; place-self:center; width:min(360px,92vw); }
   body.terkunci aside, body.terkunci main { display:none; }
+  .kedua { font:inherit; background:none; border:1px solid var(--garis); border-radius:3px; padding:8px; cursor:pointer; }
+  #isianTeks { display:grid; gap:6px; }
+  .baris button + button { margin-left:-6px; }
 </style>
 </head>
 <body>
@@ -54,6 +57,7 @@
   <button data-saring="Kenangan">Kenangan</button>
   <button data-saring="Karya">Karya</button>
   <button data-saring="Lagu">Lagu</button>
+  <button type="button" id="keTeks">Isi halaman</button>
   <button id="keluar" hidden>Keluar</button>
   <a href="index.html">Lihat website</a>
 </aside>
@@ -70,10 +74,10 @@
 
   <div class="kolom">
     <section class="panel">
-      <h3>Tambah postingan</h3>
+      <h3 id="judulForm">Tambah postingan</h3>
       <form id="form">
         <label for="jenis">Jenis</label>
-        <select id="jenis"><option>Kenangan</option><option>Karya</option><option>Lagu</option></select>
+        <select id="jenis"><option>Kenangan</option><option>Karya</option><option>Lagu</option><option>Foto beranda</option></select>
         <label for="judul">Judul</label><input id="judul" required maxlength="80">
         <label for="isi">Keterangan (untuk lagu: nama penyanyi)</label><textarea id="isi" rows="3"></textarea>
         <label for="tautan">Tautan (untuk karya atau lagu)</label><input id="tautan" type="url">
@@ -85,6 +89,7 @@
           <p class="catatan">Geser foto untuk mengatur posisinya. Yang terlihat di kotak itulah yang diterbitkan.</p>
         </div>
         <button class="utama">Terbitkan</button>
+        <button type="button" id="batal" class="kedua" hidden>Batal mengedit</button>
       </form>
     </section>
 
@@ -96,11 +101,16 @@
       <h3>Komentar</h3>
       <div id="komentar"><p class="catatan">Tersedia setelah Supabase tersambung.</p></div>
     </section>
+    <section class="panel" id="panelTeks">
+      <h3>Isi halaman</h3>
+      <form id="formTeks"><div id="isianTeks"></div><button class="utama">Simpan teks</button><p id="infoTeks" class="catatan" role="status"></p></form>
+    </section>
   </div>
 </main>
 
 <script src="config.js"></script>
 <script src="db.js"></script>
+<script src="teks.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const bingkai = $('bingkai'), img = $('pratinjau'), zoom = $('zoom');
@@ -147,9 +157,9 @@ function potong() {
   if ($('pengatur').hidden) return null;
   const { L, T, w, h } = ukuran();
   const c = document.createElement('canvas');
-  c.width = 1200; c.height = 900;
+  c.width = 1200; c.height = Math.round(1200 * T / L);
   const lebar = L / w * img.naturalWidth, tinggi = T / h * img.naturalHeight;
-  c.getContext('2d').drawImage(img, x * img.naturalWidth - lebar / 2, y * img.naturalHeight - tinggi / 2, lebar, tinggi, 0, 0, 1200, 900);
+  c.getContext('2d').drawImage(img, x * img.naturalWidth - lebar / 2, y * img.naturalHeight - tinggi / 2, lebar, tinggi, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
 
@@ -166,7 +176,9 @@ function tampilkan() {
     teks.append(judul, ket);
     const hapus = document.createElement('button'); hapus.textContent = 'Hapus';
     hapus.onclick = () => { if (confirm('Hapus "' + p.judul + '"?')) buang(p); };
-    baris.append(foto, teks, hapus);
+    const ubah = document.createElement('button'); ubah.textContent = 'Edit';
+    ubah.onclick = () => mulaiEdit(p);
+    baris.append(foto, teks, ubah, hapus);
     return baris;
   }));
   if (!isi.length) daftar.textContent = 'Belum ada postingan.';
@@ -209,27 +221,95 @@ async function buang(p) {
   } catch (e) { alert('Gagal menghapus: ' + e.message); }
 }
 
+let sunting = null;
+function selesai() {
+  sunting = null;
+  $('form').reset(); $('pengatur').hidden = true; img.removeAttribute('src');
+  $('judulForm').textContent = 'Tambah postingan'; $('batal').hidden = true;
+  $('jenis').disabled = false; aturJenis();
+}
+function aturJenis() {
+  const beranda = $('jenis').value === 'Foto beranda';
+  bingkai.style.aspectRatio = beranda ? '4/5' : '4/3';
+  $('judul').required = !beranda;
+  gambar();
+}
+function mulaiEdit(p) {
+  selesai();
+  sunting = p;
+  ['jenis', 'judul', 'isi', 'tautan', 'tanggal'].forEach(k => $(k).value = p[k] || '');
+  $('jenis').disabled = false;
+  $('judulForm').textContent = 'Edit postingan (pilih foto hanya kalau ingin menggantinya)';
+  $('batal').hidden = false; aturJenis();
+  $('judulForm').scrollIntoView({ behavior: 'smooth' });
+}
+$('jenis').onchange = aturJenis;
+$('batal').onclick = selesai;
+
+async function unggah(data) {
+  const blob = await (await fetch(data)).blob();
+  const nama = crypto.randomUUID() + '.jpg';
+  wajib(await db.storage.from('foto').upload(nama, blob, { contentType: 'image/jpeg' }));
+  return db.storage.from('foto').getPublicUrl(nama).data.publicUrl;
+}
+const simpanAtur = async isi => wajib(await db.from('pengaturan').upsert(isi));
+
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const baru = { jenis: $('jenis').value, judul: $('judul').value.trim(), isi: $('isi').value.trim(), tautan: $('tautan').value.trim(), foto: potong() || '' };
-  if ($('tanggal').value) baru.tanggal = $('tanggal').value;
-  if (!baru.judul) return;
-  const tombol = e.target.querySelector('.utama'); tombol.disabled = true;
+  const tombol = e.target.querySelector('.utama');
+  const foto = potong();
+  tombol.disabled = true;
   try {
-    if (db) {
-      if (baru.foto) {
-        const blob = await (await fetch(baru.foto)).blob();
-        const nama = crypto.randomUUID() + '.jpg';
-        wajib(await db.storage.from('foto').upload(nama, blob, { contentType: 'image/jpeg' }));
-        baru.foto = db.storage.from('foto').getPublicUrl(nama).data.publicUrl;
+    if ($('jenis').value === 'Foto beranda') {
+      if (!db) throw new Error('Supabase belum tersambung.');
+      if (!foto) throw new Error('Pilih fotonya dulu.');
+      await simpanAtur([{ kunci: 'foto', nilai: await unggah(foto) }]);
+      selesai(); alert('Foto beranda sudah diganti.');
+    } else {
+      const isian = { jenis: $('jenis').value, judul: $('judul').value.trim(), isi: $('isi').value.trim(), tautan: $('tautan').value.trim() };
+      if (!isian.judul) throw new Error('Judul belum diisi.');
+      if ($('tanggal').value) isian.tanggal = $('tanggal').value;
+      if (foto) isian.foto = db ? await unggah(foto) : foto;
+      if (!db) {
+        if (sunting) Object.assign(sunting, isian); else posting.unshift({ foto: '', ...isian });
+        selesai(); tampilkan();
+      } else {
+        const lama = sunting;
+        if (lama) {
+          const hasil = wajib(await db.from('posting').update(isian).eq('id', lama.id).select());
+          if (!hasil.length) throw new Error('Tidak tersimpan. Sudah menjalankan supabase-edit.sql?');
+          if (isian.foto && lama.foto) await db.storage.from('foto').remove([namaFile(lama.foto)]);
+        } else wajib(await db.from('posting').insert(isian));
+        selesai(); await ambil();
       }
-      wajib(await db.from('posting').insert(baru));
-      await ambil();
-    } else { posting.unshift(baru); tampilkan(); }
-    e.target.reset(); $('pengatur').hidden = true; img.removeAttribute('src');
-  } catch (err) { alert('Gagal menerbitkan: ' + err.message); }
+    }
+  } catch (err) { alert('Gagal menyimpan: ' + err.message); }
   tombol.disabled = false;
 };
+
+$('isianTeks').replaceChildren(...window.TEKS.flatMap(([kunci, nama]) => {
+  const label = document.createElement('label'); label.htmlFor = 't_' + kunci; label.textContent = nama;
+  const isian = document.createElement(kunci === 'tentang' || kunci === 'intro' ? 'textarea' : 'input');
+  isian.id = 't_' + kunci; isian.maxLength = 600;
+  return [label, isian];
+}));
+// Isian awal: teks yang tersimpan, atau teks bawaan dari halaman utama
+async function muatTeks() {
+  const halaman = new DOMParser().parseFromString(await (await fetch('index.html')).text(), 'text/html');
+  const { data, error } = await db.from('pengaturan').select('*');
+  const nilai = Object.fromEntries((data || []).map(x => [x.kunci, x.nilai]));
+  window.TEKS.forEach(([kunci, , pilih]) => $('t_' + kunci).value = nilai[kunci] ?? halaman.querySelector(pilih)?.textContent.trim() ?? '');
+  if (error) $('infoTeks').textContent = 'Jalankan supabase-edit.sql di Supabase agar teks bisa disimpan.';
+}
+$('formTeks').onsubmit = async e => {
+  e.preventDefault();
+  if (!db) { $('infoTeks').textContent = 'Supabase belum tersambung.'; return; }
+  try {
+    await simpanAtur(window.TEKS.map(([kunci]) => ({ kunci, nilai: $('t_' + kunci).value.trim() })));
+    $('infoTeks').textContent = 'Tersimpan. Muat ulang halaman utama untuk melihatnya.';
+  } catch (err) { $('infoTeks').textContent = 'Gagal menyimpan: ' + err.message; }
+};
+$('keTeks').onclick = () => $('panelTeks').scrollIntoView({ behavior: 'smooth' });
 tampilkan();
 
 function kunci(ya) { document.body.classList.toggle('terkunci', ya); $('masuk').hidden = !ya; }
@@ -239,6 +319,7 @@ async function periksa() {
   if (!wajib(await db.rpc('is_admin'))) { await db.auth.signOut(); $('pesanMasuk').textContent = 'Akun ini bukan admin.'; return kunci(true); }
   kunci(false); $('keluar').hidden = false; $('status').textContent = 'Tersambung ke Supabase.';
   await ambil();
+  await muatTeks();
 }
 $('masuk').onsubmit = async e => {
   e.preventDefault();

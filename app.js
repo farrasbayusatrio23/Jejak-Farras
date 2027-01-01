@@ -2,7 +2,7 @@ const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Ganti tulisan petunjuk kalau foto.jpg sudah ada
 const cek = new Image();
-cek.onload = () => document.getElementById('foto').textContent = '';
+cek.onload = () => { if (!document.getElementById('foto').dataset.terisi) document.getElementById('foto').textContent = ''; };
 cek.src = 'foto.jpg';
 
 // Foto 3D mengikuti kursor / sentuhan
