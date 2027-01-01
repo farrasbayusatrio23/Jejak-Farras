@@ -20,7 +20,7 @@
       const nilai = Object.fromEntries((atur.data || []).map(x => [x.kunci, x.nilai]));
       window.TEKS.forEach(([kunci, , pilih]) => {
         const target = document.querySelector(pilih);
-        if (target && nilai[kunci] !== undefined) target.textContent = nilai[kunci];
+        if (target && nilai[kunci] !== undefined && target.textContent.trim() !== nilai[kunci]) target.textContent = nilai[kunci];
       });
       if (nilai.foto) {
         const foto = document.getElementById('foto');

@@ -19,5 +19,13 @@ window.TEKS = [
   ['h_lagu', 'Judul bagian Lagu', '#lagu h2'],
   ['kaset', 'Tulisan di kaset', '.stiker'],
   ['h_komentar', 'Judul bagian Buku tamu', '#komentar h2'],
-  ['penutup', 'Kalimat penutup', 'footer']
+  ['penutup', 'Kalimat penutup', 'footer'],
+  ['tombol_kirim', 'Tombol kirim komentar', '#form button'],
+  ['m_beranda', 'Menu Beranda', 'nav a[href="#beranda"]'],
+  ['m_tentang', 'Menu Tentang', 'nav a[href="#tentang"]'],
+  ['m_kenangan', 'Menu Kenangan', 'nav a[href="#kenangan"]'],
+  ['m_karya', 'Menu Karya', 'nav a[href="#karya"]'],
+  ['m_lagu', 'Menu Lagu', 'nav a[href="#lagu"]'],
+  ['m_komentar', 'Menu Buku tamu', 'nav a[href="#komentar"]'],
+  ['tab', 'Judul tab browser', 'title']
 ];

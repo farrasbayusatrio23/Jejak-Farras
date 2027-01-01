@@ -41,6 +41,8 @@
   .kedua { font:inherit; background:none; border:1px solid var(--garis); border-radius:3px; padding:8px; cursor:pointer; }
   #isianTeks { display:grid; gap:6px; }
   .baris button + button { margin-left:-6px; }
+  .kolom { margin-top:22px; }
+  #isianTeks h4 { font-weight:400; font-size:1.15rem; color:var(--merah); margin-top:18px; }
 </style>
 </head>
 <body>
@@ -53,17 +55,19 @@
 </form>
 <aside>
   <h1>Ruang admin</h1>
-  <button class="aktif" data-saring="Semua">Semua</button>
+  <button class="aktif" data-saring="Semua">Ringkasan</button>
   <button data-saring="Kenangan">Kenangan</button>
   <button data-saring="Karya">Karya</button>
   <button data-saring="Lagu">Lagu</button>
-  <button type="button" id="keTeks">Isi halaman</button>
+  <button data-saring="Foto beranda">Foto beranda</button>
+  <button data-saring="Isi halaman">Isi halaman</button>
+  <button data-saring="Komentar">Komentar</button>
   <button id="keluar" hidden>Keluar</button>
   <a href="index.html">Lihat website</a>
 </aside>
 
 <main>
-  <h2>Dashboard</h2>
+  <h2 id="judulHalaman">Ringkasan</h2>
   <p class="catatan" id="status">Versi contoh: config.js belum diisi, data hilang kalau halaman dimuat ulang.</p>
 
   <div class="angka">
@@ -73,7 +77,7 @@
   </div>
 
   <div class="kolom">
-    <section class="panel">
+    <section class="panel" id="panelForm">
       <h3 id="judulForm">Tambah postingan</h3>
       <form id="form">
         <label for="jenis">Jenis</label>
@@ -93,11 +97,11 @@
       </form>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="panelDaftar">
       <h3>Postingan</h3>
       <div id="daftar"></div>
     </section>
-    <section class="panel">
+    <section class="panel" id="panelKomentar">
       <h3>Komentar</h3>
       <div id="komentar"><p class="catatan">Tersedia setelah Supabase tersambung.</p></div>
     </section>
@@ -166,7 +170,7 @@ function potong() {
 function tampilkan() {
   ['Kenangan', 'Karya', 'Lagu'].forEach(j => $('n' + j).textContent = posting.filter(p => p.jenis === j).length);
   const daftar = $('daftar');
-  const isi = posting.filter(p => saring === 'Semua' || p.jenis === saring);
+  const isi = posting.filter(p => !['Kenangan', 'Karya', 'Lagu'].includes(saring) || p.jenis === saring);
   daftar.replaceChildren(...isi.map(p => {
     const baris = document.createElement('div'); baris.className = 'baris';
     const foto = document.createElement(p.foto ? 'img' : 'span');
@@ -184,11 +188,19 @@ function tampilkan() {
   if (!isi.length) daftar.textContent = 'Belum ada postingan.';
 }
 
-document.querySelectorAll('[data-saring]').forEach(b => b.onclick = () => {
-  saring = b.dataset.saring;
-  document.querySelectorAll('[data-saring]').forEach(t => t.classList.toggle('aktif', t === b));
-  tampilkan();
-});
+function bukaMenu(nama) {
+  saring = nama;
+  document.querySelectorAll('[data-saring]').forEach(t => t.classList.toggle('aktif', t.dataset.saring === nama));
+  const tampil = (id, ya) => $(id).hidden = !ya;
+  $('judulHalaman').textContent = nama === 'Semua' ? 'Ringkasan' : nama;
+  document.querySelector('.angka').hidden = nama !== 'Semua';
+  tampil('panelForm', !['Isi halaman', 'Komentar'].includes(nama));
+  tampil('panelDaftar', ['Semua', 'Kenangan', 'Karya', 'Lagu'].includes(nama));
+  tampil('panelTeks', nama === 'Isi halaman');
+  tampil('panelKomentar', nama === 'Komentar');
+  selesai(); tampilkan(); scrollTo(0, 0);
+}
+document.querySelectorAll('[data-saring]').forEach(b => b.onclick = () => bukaMenu(b.dataset.saring));
 let db = null;
 const namaFile = url => url.split('/storage/v1/object/public/foto/')[1];
 const wajib = ({ data, error }) => { if (error) throw error; return data; };
@@ -225,11 +237,26 @@ let sunting = null;
 function selesai() {
   sunting = null;
   $('form').reset(); $('pengatur').hidden = true; img.removeAttribute('src');
-  $('judulForm').textContent = 'Tambah postingan'; $('batal').hidden = true;
-  $('jenis').disabled = false; aturJenis();
+  if (['Kenangan', 'Karya', 'Lagu', 'Foto beranda'].includes(saring)) $('jenis').value = saring;
+  $('judulForm').textContent = saring === 'Semua' ? 'Tambah postingan' : saring === 'Foto beranda' ? 'Ganti foto beranda' : 'Tambah ' + saring.toLowerCase();
+  $('batal').hidden = true; aturJenis();
 }
 function aturJenis() {
-  const beranda = $('jenis').value === 'Foto beranda';
+  const jenis = $('jenis').value, beranda = jenis === 'Foto beranda';
+  // Isian yang dipakai tiap jenis, beserta namanya
+  const isian = {
+    Kenangan: { judul: 'Judul', isi: 'Cerita', tanggal: 'Tanggal', berkas: 'Foto' },
+    Karya: { judul: 'Nama karya', isi: 'Penjelasan', tautan: 'Tautan karya', berkas: 'Gambar karya' },
+    Lagu: { judul: 'Judul lagu', isi: 'Penyanyi', tautan: 'Tautan Spotify atau YouTube' },
+    'Foto beranda': { berkas: 'Foto' }
+  }[jenis];
+  ['judul', 'isi', 'tautan', 'tanggal', 'berkas'].forEach(id => {
+    const label = document.querySelector(`label[for="${id}"]`);
+    label.hidden = $(id).hidden = !isian[id];
+    if (isian[id]) label.textContent = isian[id];
+  });
+  const kunciJenis = !['Semua'].includes(saring);
+  document.querySelector('label[for="jenis"]').hidden = $('jenis').hidden = kunciJenis;
   bingkai.style.aspectRatio = beranda ? '4/5' : '4/3';
   $('judul').required = !beranda;
   gambar();
@@ -238,7 +265,6 @@ function mulaiEdit(p) {
   selesai();
   sunting = p;
   ['jenis', 'judul', 'isi', 'tautan', 'tanggal'].forEach(k => $(k).value = p[k] || '');
-  $('jenis').disabled = false;
   $('judulForm').textContent = 'Edit postingan (pilih foto hanya kalau ingin menggantinya)';
   $('batal').hidden = false; aturJenis();
   $('judulForm').scrollIntoView({ behavior: 'smooth' });
@@ -291,7 +317,10 @@ $('isianTeks').replaceChildren(...window.TEKS.flatMap(([kunci, nama]) => {
   const label = document.createElement('label'); label.htmlFor = 't_' + kunci; label.textContent = nama;
   const isian = document.createElement(kunci === 'tentang' || kunci === 'intro' ? 'textarea' : 'input');
   isian.id = 't_' + kunci; isian.maxLength = 600;
-  return [label, isian];
+  const kelompok = { judul: 'Beranda', h_tentang: 'Tentang saya', h_kenangan: 'Bagian lain', m_beranda: 'Nama menu dan tab' }[kunci];
+  if (!kelompok) return [label, isian];
+  const h = document.createElement('h4'); h.textContent = kelompok;
+  return [h, label, isian];
 }));
 // Isian awal: teks yang tersimpan, atau teks bawaan dari halaman utama
 async function muatTeks() {
@@ -309,8 +338,7 @@ $('formTeks').onsubmit = async e => {
     $('infoTeks').textContent = 'Tersimpan. Muat ulang halaman utama untuk melihatnya.';
   } catch (err) { $('infoTeks').textContent = 'Gagal menyimpan: ' + err.message; }
 };
-$('keTeks').onclick = () => $('panelTeks').scrollIntoView({ behavior: 'smooth' });
-tampilkan();
+bukaMenu('Semua');
 
 function kunci(ya) { document.body.classList.toggle('terkunci', ya); $('masuk').hidden = !ya; }
 async function periksa() {
